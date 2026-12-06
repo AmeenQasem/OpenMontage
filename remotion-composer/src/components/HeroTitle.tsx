@@ -38,7 +38,12 @@ export const HeroTitle: React.FC<HeroTitleProps> = ({
   const { fps } = useVideoConfig();
 
   // Staggered letter-by-letter spring
-  const titleChars = title.split("");
+  // Arabic/Hebrew letters must stay joined, so animate RTL titles per word.
+  const isRtl = /[֐-ࣿיִ-﻿]/.test(title);
+  const titleChars = isRtl
+    ? title.split(/(\s+)/).filter((s) => s.length > 0)
+    : title.split("");
+  const firstWordEnd = isRtl ? 1 : 8;
 
   return (
     <AbsoluteFill
@@ -60,10 +65,11 @@ export const HeroTitle: React.FC<HeroTitleProps> = ({
             justifyContent: "center",
             flexWrap: "wrap",
             gap: 0,
+            direction: isRtl ? "rtl" : undefined,
           }}
         >
           {titleChars.map((char, i) => {
-            const delay = i * 1.2;
+            const delay = isRtl ? i * 3 : i * 1.2;
             const charSpring = spring({
               frame: frame - delay,
               fps,
@@ -77,9 +83,9 @@ export const HeroTitle: React.FC<HeroTitleProps> = ({
                   display: "inline-block",
                   opacity: charSpring,
                   transform: `translateY(${interpolate(charSpring, [0, 1], [30, 0])}px)`,
-                  color: i < 8 ? accentColor : textColor, // Accent first word
-                  whiteSpace: char === " " ? "pre" : undefined,
-                  minWidth: char === " " ? "0.3em" : undefined,
+                  color: i < firstWordEnd ? accentColor : textColor, // Accent first word
+                  whiteSpace: char.trim() === "" ? "pre" : undefined,
+                  minWidth: char.trim() === "" ? "0.3em" : undefined,
                 }}
               >
                 {char}
